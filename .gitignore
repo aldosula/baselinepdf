@@ -6,3 +6,10 @@ check-export.pdf
 var
 public/sample
 .claude
+
+# Local tool and secret files: never committed
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+.env
+.env.*
