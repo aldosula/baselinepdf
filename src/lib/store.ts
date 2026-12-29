@@ -4,6 +4,7 @@ import type { AnyObj, FontKey, PageImage, PageInfo, Rect, TextLine, ToolId } fro
 import { loadPdf } from './pdf'
 import { idbGet, idbSet } from './idb'
 import { forgetRecent, keepBytes, keepEdits, listRecents, readBytes, readEdits, recentId, touchRecent, type RecentDoc } from './recents'
+import { movedBy, withRect } from './geometry'
 import { uid } from './id'
 
 export type SavedSignature = { id: string; dataUrl: string; width: number; height: number; label: string }
@@ -342,7 +343,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   },
   update(id, patch) {
     set(s => ({
-      objects: s.objects.map(o => (o.id === id ? ({ ...o, ...patch } as AnyObj) : o)),
+      objects: s.objects.map(o => (o.id === id ? ({ ...(patch.rect ? withRect(o, patch.rect) : o), ...patch } as AnyObj) : o)),
       dirty: true,
     }))
   },
@@ -371,11 +372,7 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   duplicate(ids) {
     const copies = get().objects.filter(o => ids.includes(o.id)).map(o => {
-      const copy = {
-        ...structuredClone(o),
-        id: uid(o.kind),
-        rect: { ...o.rect, x: o.rect.x + 12, y: o.rect.y + 12 },
-      }
+      const copy = { ...movedBy(structuredClone(o), 12, 12), id: uid(o.kind) }
       // a copy of a replacement is just a text box: carrying the cover patch
       // along would paint a white rectangle over whatever it lands on
       if (copy.kind === 'text' && copy.origin === 'replace') {

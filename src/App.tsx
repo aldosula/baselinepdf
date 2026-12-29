@@ -6,6 +6,7 @@ import { normaliseImage } from './lib/image'
 import { renderPage } from './lib/pdf'
 import type { AnyObj } from './lib/types'
 import { uid } from './lib/id'
+import { movedBy } from './lib/geometry'
 import { TopBar } from './components/TopBar'
 import { ToolRail } from './components/ToolRail'
 import { Thumbnails } from './components/Thumbnails'
@@ -217,7 +218,7 @@ export default function App() {
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
         s.mutate(d => {
-          for (const o of d.objects) if (s.selection.includes(o.id)) { o.rect = { ...o.rect, x: o.rect.x + dx, y: o.rect.y + dy } }
+          d.objects = d.objects.map(o => (s.selection.includes(o.id) ? movedBy(o, dx, dy) : o))
         })
         return
       }
