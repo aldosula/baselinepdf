@@ -1,4 +1,4 @@
-import type { Pt, Rect } from './types'
+import type { AnyObj, Pt, Rect } from './types'
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -49,6 +49,23 @@ export const bboxOfStrokes = (strokes: Pt[][], pad = 0): Rect => {
     pad,
   )
 }
+
+/** The object with its box at `to`. Ink and markup keep their own page-space
+ *  geometry next to the box, so it has to travel and stretch with it. */
+export const withRect = (obj: AnyObj, to: Rect): AnyObj => {
+  if (obj.kind !== 'draw' && obj.kind !== 'highlight') return { ...obj, rect: to }
+  const from = obj.rect
+  const sx = from.w ? to.w / from.w : 1
+  const sy = from.h ? to.h / from.h : 1
+  const move = <P extends Pt>(p: P) => ({ ...p, x: to.x + (p.x - from.x) * sx, y: to.y + (p.y - from.y) * sy })
+  return obj.kind === 'draw'
+    ? { ...obj, rect: to, strokes: obj.strokes.map(s => s.map(move)) }
+    : { ...obj, rect: to, rects: obj.rects.map(r => ({ ...move(r), w: r.w * sx, h: r.h * sy })) }
+}
+
+/** the object `dx` right and `dy` down from where it is */
+export const movedBy = (obj: AnyObj, dx: number, dy: number): AnyObj =>
+  withRect(obj, { ...obj.rect, x: obj.rect.x + dx, y: obj.rect.y + dy })
 
 /** invert a 6-value affine matrix [a b c d e f] */
 export const invert = (m: number[]): number[] => {
